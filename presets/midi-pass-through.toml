@@ -1,0 +1,25 @@
+# Preset: monitor e passaggio MIDI puro.
+# Entra dalla porta virtuale "SignalCue A", esce da "SignalCue Out".
+schema_version = 1
+
+[ui]
+language = "it"
+
+[[sources]]
+id = "bus-in"
+kind = "midi-virtual-in"
+enabled = true
+name = "SignalCue A"
+
+[[destinations]]
+id = "bus-out"
+kind = "midi-virtual-out"
+name = "SignalCue Out"
+
+[[rules]]
+id = "pass"
+name = "Tutto il MIDI in transito"
+to = ["bus-out"]
+
+[rules.when]
+source = "bus-in"

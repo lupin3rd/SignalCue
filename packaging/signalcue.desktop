@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=SignalCue
+GenericName=MIDI/OSC Monitor/Router
+Comment=Monitor, route and bridge MIDI and OSC messages between applications
+Exec=signalcue
+Icon=signalcue
+Categories=AudioVideo;Audio;Midi;
+Keywords=osc;midi;routing;monitor;
+Terminal=false
+StartupWMClass=signalcue

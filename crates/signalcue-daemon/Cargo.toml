@@ -1,0 +1,17 @@
+[package]
+name = "signalcue-daemon"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "SignalCue headless daemon: OSC/MIDI router controlled by the GUI"
+
+[[bin]]
+name = "signalcued"
+path = "src/main.rs"
+
+[dependencies]
+signalcue-core = { workspace = true }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }

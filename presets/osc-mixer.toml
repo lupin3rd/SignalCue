@@ -1,0 +1,31 @@
+# Preset: OSC da una superficie di controllo verso un software video.
+# Ingresso su :9000, uscita verso 127.0.0.1:7000, throttle a 30 ms per indirizzo.
+schema_version = 1
+
+[ui]
+language = "it"
+
+[[sources]]
+id = "osc-main"
+kind = "osc-udp"
+enabled = true
+bind = "0.0.0.0"
+port = 9000
+
+[[destinations]]
+id = "video"
+kind = "osc-udp"
+host = "127.0.0.1"
+port = 7000
+
+[[rules]]
+id = "mixer"
+name = "Fader e pulsanti verso il software video"
+to = ["video"]
+
+[rules.when]
+source = "osc-*"
+osc = "/mixer/**"
+
+[rules.then]
+throttle_ms = 30

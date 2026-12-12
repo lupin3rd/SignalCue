@@ -1,0 +1,29 @@
+# Rust / Cargo
+/target/
+**/*.rs.bk
+Cargo.lock.orig
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Artefatti locali
+/dist/
+*.tar.gz
+*.AppImage
+
+# Capture e log di sessione (non versionare dati utente)
+*.jsonl
+!tests/fixtures/*.jsonl
+
+# Spike fuori workspace
+spikes/*/target/
+spikes/*/Cargo.lock
+
+# Estrazione manuale di un AppImage
+squashfs-root/

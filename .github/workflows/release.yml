@@ -1,0 +1,140 @@
+name: release
+
+# Si attiva su un tag `v*` e allega alla release:
+#   Linux   — AppImage (un file, niente da installare) + tar.gz con install.sh
+#   Windows — zip con un solo signalcue.exe, nessuna DLL
+# Il daemon non entra nel pacchetto Windows: lì il socket di controllo non
+# esiste, e un eseguibile che esce con un errore non è un pacchetto.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  linux:
+    # Non ubuntu-latest: l'AppImage contiene il binario compilato contro la glibc
+    # dell'immagine. Costruito su ubuntu-latest (glibc 2.43) non partiva su
+    # Debian 13 (2.41). 22.04 ha glibc 2.35 ed è la base più vecchia che GitHub
+    # offre: quello che compila lì gira su tutte le distro più recenti.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Dipendenze di sistema
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config libasound2-dev \
+            libgtk-3-dev libxkbcommon-dev libgl1-mesa-dev libwayland-dev
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Build
+        run: cargo build --release --workspace
+
+      - name: Pacchetto portabile
+        run: packaging/make-bundle.sh dist
+
+      - name: AppImage
+        # appimagetool è a sua volta un AppImage: sui runner senza libfuse2 va
+        # eseguito scompattato, altrimenti si ferma con "Cannot mount AppImage".
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        run: |
+          curl -sSfL -o /tmp/appimagetool \
+            https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x /tmp/appimagetool
+          APPIMAGETOOL=/tmp/appimagetool packaging/build-appimage.sh dist
+
+      - name: Verifica compatibilità glibc
+        # Se un giorno il runner cambia immagine, il pacchetto smette di partire
+        # sulle distro vecchie senza dirlo: qui lo dice.
+        run: |
+          ./dist/SignalCue-*.AppImage --appimage-extract >/dev/null
+          max=$(readelf --version-info squashfs-root/usr/bin/signalcue \
+            | grep -oE 'GLIBC_[0-9]+\.[0-9]+' | sort -Vu | tail -1)
+          echo "glibc richiesta: $max"
+          if [ "$(printf '%s\n%s\n' GLIBC_2.35 "$max" | sort -V | tail -1)" != "GLIBC_2.35" ]; then
+            echo "errore: richiede $max, oltre la baseline GLIBC_2.35" >&2
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: |
+            dist/*.AppImage
+            dist/*.tar.gz
+            dist/*.sha256
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Build
+        run: cargo build --release -p signalcue-gui
+
+      - name: Pacchetto portabile
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1).Matches.Groups[1].Value
+          $name = "SignalCue-$version-windows-x86_64"
+          New-Item -ItemType Directory -Force -Path "dist/$name" | Out-Null
+          Copy-Item target/release/signalcue.exe "dist/$name/"
+          Copy-Item LICENSE, README.md "dist/$name/"
+          Copy-Item packaging/signalcue.ico "dist/$name/"
+          Compress-Archive -Path "dist/$name" -DestinationPath "dist/$name.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/*windows*.zip
+
+  release:
+    needs: [linux, windows]
+    runs-on: ubuntu-latest
+    steps:
+      # Serve il checkout: `gh` ricava il repository dal remoto git, e senza
+      # .git ogni comando muore con "not a git repository".
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Pubblica la release
+        # `gh` ricava il repository dal remoto git: va eseguito dalla radice del
+        # checkout, non da dist/ (altrimenti "not a git repository").
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          ls -la dist
+          ( cd dist && sha256sum ./*.AppImage ./*.tar.gz ./*.zip > SHA256SUMS )
+          FILES="dist/*.AppImage dist/*.tar.gz dist/*.zip dist/SHA256SUMS"
+          # Le note vivono nel repository (release-notes/<tag>.md): scritte a mano
+          # una volta, la release le usa. Se il file non c'e' restano quelle
+          # generate dai commit, che pero' non dicono niente a chi scarica.
+          NOTES="release-notes/$TAG.md"
+          if [ -f "$NOTES" ]; then
+            NOTES_ARG="--notes-file $NOTES"
+          else
+            NOTES_ARG="--generate-notes"
+          fi
+          # Idempotente: rilanciare il workflow sullo stesso tag aggiorna
+          # allegati e note invece di morire su "release already exists".
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" $FILES --clobber
+            gh release edit "$TAG" --title "SignalCue ${TAG#v}" $NOTES_ARG
+          else
+            gh release create "$TAG" --title "SignalCue ${TAG#v}" $NOTES_ARG $FILES
+          fi

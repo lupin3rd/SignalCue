@@ -1,0 +1,61 @@
+SignalCue — pacchetto portabile per Windows (64 bit)
+====================================================
+
+Contiene i binari già compilati: non serve Rust, non serve compilare nulla,
+non ci sono DLL da installare.
+
+Contenuto
+---------
+signalcue.exe        interfaccia grafica
+signalcued.exe       daemon headless (vedi "Cosa non c'è ancora")
+presets\*.toml       configurazioni di esempio
+signalcue.ico        icona, per un collegamento sul desktop
+LICENSE, README.md   licenza e documentazione
+
+
+Requisiti
+---------
+- Windows 10 o 11, 64 bit.
+- MIDI: backend WinMM, incluso in Windows. Nessun driver aggiuntivo.
+- OSC: solo rete (UDP), nessun requisito.
+
+
+Primo avvio
+-----------
+Doppio clic su signalcue.exe. Al primo avvio SignalCue crea un listener OSC
+sulla porta 9000 e salva la configurazione in:
+
+    %APPDATA%\franceschini\signalcue\config\config.toml
+
+Il file è TOML e si può modificare a mano: l'interfaccia lo rilegge all'avvio.
+
+
+Cosa funziona
+-------------
+- OSC in ingresso su più porte UDP, in uscita verso host locali e remoti.
+- Porte MIDI reali in ingresso e in uscita, per nome (glob).
+- Log live, waterfall delle note, contatori, filtri.
+- Regole di routing, bridge MIDI<->OSC, trasformazioni, capture e replay.
+- Preset: gli esempi inclusi e quelli che salvi tu (file TOML in
+  %APPDATA%\franceschini\signalcue\config\presets\).
+
+
+Cosa non c'è ancora su Windows
+------------------------------
+- Porte MIDI virtuali ("SignalCue A", "SignalCue Out"). Su Windows richiedono
+  Windows MIDI Services (Windows 11 25H2+): l'opzione è disabilitata con una
+  spiegazione, il resto dell'app funziona normalmente.
+- Daemon + interfaccia remota: il socket di controllo è solo Unix. signalcued
+  esce con un errore chiaro; l'app in locale funziona da sola.
+- RTP-MIDI.
+
+
+Note
+----
+- Le porte MIDI sono identificate dal nome del dispositivo. Se due dispositivi
+  hanno lo stesso nome, SignalCue usa il primo che trova.
+- Un'app che si collega alla porta virtuale deve essere avviata dopo SignalCue,
+  perché le porte virtuali esistono solo mentre l'app è aperta (su Linux; su
+  Windows non sono disponibili).
+
+Documentazione completa: README.md e SPEC.md nel repository.

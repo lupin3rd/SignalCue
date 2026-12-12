@@ -1,0 +1,25 @@
+[workspace]
+resolver = "3"
+members = ["crates/signalcue-core", "crates/signalcue-gui", "crates/signalcue-daemon"]
+# `cargo run` / `cargo test` senza argomenti lavorano su core + GUI, così
+# `cargo run --release` ha un solo binario fra cui scegliere. Il daemon resta
+# un membro del workspace: si compila con `--workspace` o `-p signalcue-daemon`.
+default-members = ["crates/signalcue-core", "crates/signalcue-gui"]
+exclude = ["spikes"]
+
+[workspace.package]
+version = "0.3.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+repository = "https://git.franceschini.it/lupin3rd/SignalCue"
+rust-version = "1.88"
+
+[workspace.dependencies]
+signalcue-core = { path = "crates/signalcue-core" }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"

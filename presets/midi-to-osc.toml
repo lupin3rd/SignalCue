@@ -1,0 +1,53 @@
+# Preset: un controller MIDI pilota un software OSC.
+# La porta virtuale "SignalCue A" compare fra le USCITE MIDI delle altre app.
+schema_version = 1
+
+[ui]
+language = "it"
+
+[[sources]]
+id = "controller"
+kind = "midi-virtual-in"
+enabled = true
+name = "SignalCue A"
+
+[[destinations]]
+id = "video"
+kind = "osc-udp"
+host = "127.0.0.1"
+port = 7000
+
+[[rules]]
+id = "cc-fader"
+name = "CC 7 -> fader normalizzato"
+to = ["video"]
+
+[rules.when]
+source = "controller"
+[rules.when.midi]
+status = ["control-change"]
+cc = [7, 7]
+
+[rules.bridge]
+kind = "midi-to-osc"
+address = "/fader/1"
+args = ["value"]
+range = [0.0, 1.0]
+
+[rules.then]
+throttle_ms = 16
+
+[[rules]]
+id = "notes"
+name = "Note -> indirizzo con canale e nota"
+to = ["video"]
+
+[rules.when]
+source = "controller"
+[rules.when.midi]
+status = ["note-on", "note-off"]
+
+[rules.bridge]
+kind = "midi-to-osc"
+address = "/note/{ch}/{note}"
+args = ["velocity"]

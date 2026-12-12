@@ -1,0 +1,8 @@
+# Righe di fine riga esplicite: il codice compila uguale, ma un diff con CRLF
+# sparsi rende illeggibile ogni pull request.
+* text=auto eol=lf
+
+*.png binary
+*.ico binary
+*.AppImage binary
+*.tar.gz binary

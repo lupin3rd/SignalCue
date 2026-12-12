@@ -1,0 +1,50 @@
+# Preset: un'app OSC suona un synth via MIDI.
+# La porta virtuale "SignalCue Out" compare fra gli INGRESSI MIDI delle altre app.
+schema_version = 1
+
+[ui]
+language = "it"
+
+[[sources]]
+id = "osc-main"
+kind = "osc-udp"
+enabled = true
+bind = "0.0.0.0"
+port = 9000
+
+[[destinations]]
+id = "synth"
+kind = "midi-virtual-out"
+name = "SignalCue Out"
+
+[[rules]]
+id = "note-on"
+name = "/note/on (nota, velocity) -> Note On canale 1"
+to = ["synth"]
+
+[rules.when]
+source = "osc-*"
+osc = "/note/on"
+
+[rules.bridge]
+kind = "osc-to-midi"
+channel = 1
+message = "note-on"
+note_arg = 0
+velocity_arg = 1
+
+[[rules]]
+id = "cc"
+name = "/cc (numero, valore) -> Control Change canale 1"
+to = ["synth"]
+
+[rules.when]
+source = "osc-*"
+osc = "/cc"
+
+[rules.bridge]
+kind = "osc-to-midi"
+channel = 1
+message = "control-change"
+cc_arg = 0
+value_arg = 1
